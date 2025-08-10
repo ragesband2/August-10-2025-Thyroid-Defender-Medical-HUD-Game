@@ -1,0 +1,1266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Thyroid Defender: Medical HUD Game</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, #1a2a6c, #2c3e50, #4a0080);
+            color: #fff;
+            overflow: hidden;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .game-container {
+            width: 90%;
+            max-width: 1200px;
+            height: 90vh;
+            background: rgba(0, 0, 0, 0.7);
+            border-radius: 15px;
+            border: 2px solid #00d4ff;
+            box-shadow: 0 0 30px rgba(0, 212, 255, 0.5);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .game-header {
+            padding: 15px;
+            background: rgba(0, 0, 0, 0.5);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid #00d4ff;
+        }
+
+        .game-title {
+            font-size: 24px;
+            font-weight: bold;
+            color: #00d4ff;
+            text-shadow: 0 0 10px rgba(0, 212, 255, 0.7);
+        }
+
+        .level-info {
+            font-size: 18px;
+            color: #ffcc00;
+        }
+
+        .game-area {
+            flex: 1;
+            display: flex;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .hud-panel {
+            width: 250px;
+            background: rgba(0, 0, 0, 0.6);
+            padding: 15px;
+            border-right: 1px solid #00d4ff;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .main-game {
+            flex: 1;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .hud-element {
+            background: rgba(0, 50, 100, 0.4);
+            border-radius: 8px;
+            padding: 10px;
+            border: 1px solid #00aaff;
+        }
+
+        .hud-title {
+            font-size: 14px;
+            color: #00d4ff;
+            margin-bottom: 5px;
+        }
+
+        .health-bar, .shield-bar, .stamina-bar, .mana-bar, .oxygen-bar, .xp-bar {
+            height: 20px;
+            background: rgba(0, 0, 0, 0.5);
+            border-radius: 10px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .health-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #ff3366, #ff6b6b);
+            width: 100%;
+            transition: width 0.5s;
+        }
+
+        .shield-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #0099ff, #66ccff);
+            width: 100%;
+            transition: width 0.5s;
+        }
+
+        .stamina-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #ffcc00, #ff9900);
+            width: 100%;
+            transition: width 0.5s;
+        }
+
+        .mana-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #9933ff, #cc66ff);
+            width: 100%;
+            transition: width 0.5s;
+        }
+
+        .oxygen-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #33ccff, #66ffff);
+            width: 100%;
+            transition: width 0.5s;
+        }
+
+        .xp-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #00ff99, #66ffcc);
+            width: 0%;
+            transition: width 0.5s;
+        }
+
+        .status-effects {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 5px;
+        }
+
+        .status-icon {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 16px;
+            background: rgba(0, 0, 0, 0.5);
+            border: 1px solid #00aaff;
+        }
+
+        .inventory {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 5px;
+        }
+
+        .inventory-slot {
+            width: 40px;
+            height: 40px;
+            background: rgba(0, 0, 0, 0.5);
+            border: 1px solid #00aaff;
+            border-radius: 5px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 20px;
+        }
+
+        .game-board {
+            width: 600px;
+            height: 400px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 10px;
+            border: 2px solid #00d4ff;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .enemy {
+            position: absolute;
+            font-size: 40px;
+            cursor: pointer;
+            transition: transform 0.2s;
+            z-index: 2;
+        }
+
+        .enemy:hover {
+            transform: scale(1.2);
+        }
+
+        .player {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 50px;
+            z-index: 3;
+        }
+
+        .projectile {
+            position: absolute;
+            font-size: 20px;
+            z-index: 1;
+        }
+
+        .controls {
+            margin-top: 20px;
+            display: flex;
+            gap: 15px;
+        }
+
+        .btn {
+            padding: 10px 20px;
+            background: linear-gradient(135deg, #0099ff, #00d4ff);
+            border: none;
+            border-radius: 5px;
+            color: white;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
+        }
+
+        .btn:hover {
+            background: linear-gradient(135deg, #00d4ff, #0099ff);
+            transform: translateY(-2px);
+            box-shadow: 0 6px 12px rgba(0, 0, 0, 0.4);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+        }
+
+        .level-complete {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0, 0, 0, 0.8);
+            padding: 30px;
+            border-radius: 15px;
+            border: 2px solid #00d4ff;
+            text-align: center;
+            display: none;
+            z-index: 10;
+        }
+
+        .level-complete h2 {
+            color: #00d4ff;
+            margin-bottom: 15px;
+            font-size: 28px;
+        }
+
+        .level-complete p {
+            margin-bottom: 20px;
+            font-size: 18px;
+        }
+
+        .ai-voice {
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            background: rgba(0, 0, 0, 0.7);
+            padding: 10px 15px;
+            border-radius: 10px;
+            border: 1px solid #00d4ff;
+            max-width: 300px;
+            display: none;
+        }
+
+        .ai-voice.active {
+            display: block;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(0, 212, 255, 0.7); }
+            70% { box-shadow: 0 0 0 10px rgba(0, 212, 255, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(0, 212, 255, 0); }
+        }
+
+        .minimap {
+            width: 150px;
+            height: 150px;
+            background: rgba(0, 0, 0, 0.5);
+            border: 1px solid #00aaff;
+            border-radius: 5px;
+            position: relative;
+        }
+
+        .minimap-player {
+            position: absolute;
+            width: 6px;
+            height: 6px;
+            background: #00ff00;
+            border-radius: 50%;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+        }
+
+        .minimap-enemy {
+            position: absolute;
+            width: 4px;
+            height: 4px;
+            background: #ff0000;
+            border-radius: 50%;
+        }
+
+        .ammo-counter {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .weapon-icon {
+            font-size: 24px;
+        }
+
+        .ammo-number {
+            font-size: 20px;
+            font-weight: bold;
+            color: #ffcc00;
+        }
+
+        .objective-marker {
+            background: rgba(0, 0, 0, 0.5);
+            padding: 10px;
+            border-radius: 5px;
+            border: 1px solid #00aaff;
+        }
+
+        .objective-text {
+            color: #ffcc00;
+            font-weight: bold;
+        }
+
+        .notification-feed {
+            height: 100px;
+            overflow-y: auto;
+            background: rgba(0, 0, 0, 0.5);
+            border-radius: 5px;
+            padding: 5px;
+            font-size: 12px;
+        }
+
+        .notification {
+            margin-bottom: 5px;
+            padding: 3px;
+            border-left: 3px solid #00d4ff;
+            padding-left: 5px;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        /* Level Selection Screen */
+        .level-selection {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.9);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+            overflow-y: auto;
+        }
+
+        .level-grid {
+            display: grid;
+            grid-template-columns: repeat(10, 1fr);
+            gap: 10px;
+            max-width: 1000px;
+            margin: 20px;
+        }
+
+        .level-box {
+            width: 80px;
+            height: 80px;
+            background: rgba(0, 50, 100, 0.5);
+            border: 2px solid #00aaff;
+            border-radius: 8px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .level-box:hover {
+            background: rgba(0, 100, 200, 0.7);
+            transform: scale(1.05);
+        }
+
+        .level-number {
+            font-size: 20px;
+            font-weight: bold;
+            color: #00d4ff;
+        }
+
+        .level-name {
+            font-size: 10px;
+            text-align: center;
+            color: #ffffff;
+            margin-top: 5px;
+        }
+
+        .level-selection h1 {
+            color: #00d4ff;
+            margin-bottom: 20px;
+            font-size: 36px;
+            text-shadow: 0 0 10px rgba(0, 212, 255, 0.7);
+        }
+
+        .close-selection {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            font-size: 30px;
+            cursor: pointer;
+            color: #ff3366;
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <div class="game-header">
+            <div class="game-title">Thyroid Defender: Medical HUD Game</div>
+            <div class="level-info">Level: <span id="current-level">1</span> - <span id="level-name">Health Bar</span></div>
+        </div>
+        
+        <div class="game-area">
+            <div class="hud-panel">
+                <!-- Core Player Status -->
+                <div class="hud-element">
+                    <div class="hud-title">Health</div>
+                    <div class="health-bar">
+                        <div class="health-fill" id="health-fill"></div>
+                    </div>
+                    <div class="health-number" id="health-number">100/100</div>
+                </div>
+                
+                <div class="hud-element">
+                    <div class="hud-title">Shield</div>
+                    <div class="shield-bar">
+                        <div class="shield-fill" id="shield-fill"></div>
+                    </div>
+                    <div class="shield-number" id="shield-number">100/100</div>
+                </div>
+                
+                <div class="hud-element">
+                    <div class="hud-title">Stamina</div>
+                    <div class="stamina-bar">
+                        <div class="stamina-fill" id="stamina-fill"></div>
+                    </div>
+                    <div class="stamina-number" id="stamina-number">100/100</div>
+                </div>
+                
+                <div class="hud-element">
+                    <div class="hud-title">Mana</div>
+                    <div class="mana-bar">
+                        <div class="mana-fill" id="mana-fill"></div>
+                    </div>
+                    <div class="mana-number" id="mana-number">100/100</div>
+                </div>
+                
+                <div class="hud-element">
+                    <div class="hud-title">Oxygen</div>
+                    <div class="oxygen-bar">
+                        <div class="oxygen-fill" id="oxygen-fill"></div>
+                    </div>
+                    <div class="oxygen-number" id="oxygen-number">100/100</div>
+                </div>
+                
+                <div class="hud-element">
+                    <div class="hud-title">XP</div>
+                    <div class="xp-bar">
+                        <div class="xp-fill" id="xp-fill"></div>
+                    </div>
+                    <div class="xp-number" id="xp-number">0/100</div>
+                </div>
+                
+                <div class="hud-element">
+                    <div class="hud-title">Status Effects</div>
+                    <div class="status-effects" id="status-effects">
+                        <div class="status-icon">💊</div>
+                        <div class="status-icon">🛡️</div>
+                    </div>
+                </div>
+                
+                <div class="hud-element">
+                    <div class="hud-title">Inventory</div>
+                    <div class="inventory" id="inventory">
+                        <div class="inventory-slot">💊</div>
+                        <div class="inventory-slot">🚀</div>
+                        <div class="inventory-slot">🔥</div>
+                        <div class="inventory-slot">⚡</div>
+                        <div class="inventory-slot">❤️</div>
+                        <div class="inventory-slot">🛡️</div>
+                        <div class="inventory-slot">💧</div>
+                        <div class="inventory-slot">🌟</div>
+                    </div>
+                </div>
+                
+                <div class="hud-element">
+                    <div class="hud-title">Minimap</div>
+                    <div class="minimap" id="minimap">
+                        <div class="minimap-player"></div>
+                    </div>
+                </div>
+                
+                <div class="hud-element">
+                    <div class="hud-title">Ammo</div>
+                    <div class="ammo-counter">
+                        <div class="weapon-icon">💊</div>
+                        <div class="ammo-number" id="ammo-count">30</div>
+                    </div>
+                </div>
+                
+                <div class="hud-element">
+                    <div class="hud-title">Objective</div>
+                    <div class="objective-marker">
+                        <div class="objective-text" id="objective-text">Defeat thyroid disorders</div>
+                    </div>
+                </div>
+                
+                <div class="hud-element">
+                    <div class="hud-title">Notifications</div>
+                    <div class="notification-feed" id="notification-feed">
+                        <div class="notification">Game started</div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="main-game">
+                <div class="game-board" id="game-board">
+                    <div class="player" id="player">🚀</div>
+                </div>
+                
+                <div class="controls">
+                    <button class="btn" id="attack-btn">Attack 💊</button>
+                    <button class="btn" id="special-btn">Special 🚀</button>
+                    <button class="btn" id="level-select-btn">Select Level</button>
+                    <button class="btn" id="sound-toggle-btn">Sound: ON</button>
+                </div>
+            </div>
+        </div>
+        
+        <div class="level-complete" id="level-complete">
+            <h2>Level Complete!</h2>
+            <p>You've successfully defended the thyroid!</p>
+            <button class="btn" id="next-level-btn">Next Level</button>
+        </div>
+        
+        <div class="ai-voice" id="ai-voice">
+            <div>AI Assistant: Welcome to Thyroid Defender!</div>
+        </div>
+        
+        <div class="level-selection" id="level-selection">
+            <span class="close-selection" id="close-selection">✖</span>
+            <h1>Select Level</h1>
+            <div class="level-grid" id="level-grid">
+                <!-- Level boxes will be generated by JavaScript -->
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Game state
+        const gameState = {
+            currentLevel: 1,
+            health: 100,
+            maxHealth: 100,
+            shield: 100,
+            maxShield: 100,
+            stamina: 100,
+            maxStamina: 100,
+            mana: 100,
+            maxMana: 100,
+            oxygen: 100,
+            maxOxygen: 100,
+            xp: 0,
+            maxXp: 100,
+            level: 1,
+            ammo: 30,
+            soundEnabled: true,
+            enemies: [],
+            projectiles: [],
+            gameActive: true,
+            levelComplete: false
+        };
+
+        // HUD Elements data
+        const hudElements = [
+            { id: 1, name: "Health Bar", description: "Monitor your thyroid health" },
+            { id: 2, name: "Health Number", description: "Precise health measurement" },
+            { id: 3, name: "Shield Bar", description: "Protection against thyroid disorders" },
+            { id: 4, name: "Shield Number", description: "Precise shield measurement" },
+            { id: 5, name: "Stamina Bar", description: "Energy for thyroid treatments" },
+            { id: 6, name: "Stamina Number", description: "Precise stamina measurement" },
+            { id: 7, name: "Mana Bar", description: "Magical thyroid healing power" },
+            { id: 8, name: "Mana Number", description: "Precise mana measurement" },
+            { id: 9, name: "Oxygen Bar", description: "Oxygen levels for thyroid function" },
+            { id: 10, name: "Oxygen Number", description: "Precise oxygen measurement" },
+            { id: 11, name: "Hunger Meter", description: "Nutrition for thyroid health" },
+            { id: 12, name: "Thirst Meter", description: "Hydration for thyroid function" },
+            { id: 13, name: "Temperature", description: "Body temperature regulation" },
+            { id: 14, name: "Radiation Meter", description: "Radiation exposure levels" },
+            { id: 15, name: "Status Effects", description: "Active thyroid conditions" },
+            { id: 16, name: "Effect Timers", description: "Duration of thyroid treatments" },
+            { id: 17, name: "XP Bar", description: "Experience in thyroid management" },
+            { id: 18, name: "XP Number", description: "Precise experience measurement" },
+            { id: 19, name: "Level Indicator", description: "Thyroid health level" },
+            { id: 20, name: "Currency Display", description: "Resources for treatments" },
+            { id: 21, name: "Ammo Counter", description: "Levothyroxine pills available" },
+            { id: 22, name: "Ammo Reserve", description: "Total pill inventory" },
+            { id: 23, name: "Weapon Icon", description: "Current treatment method" },
+            { id: 24, name: "Weapon Name", description: "Treatment method name" },
+            { id: 25, name: "Fire Mode", description: "Treatment delivery method" },
+            { id: 26, name: "Reload Indicator", description: "Pill preparation time" },
+            { id: 27, name: "Ability Icons", description: "Special thyroid treatments" },
+            { id: 28, name: "Cooldown Timers", description: "Treatment recovery time" },
+            { id: 29, name: "Grenade Count", description: "Special treatment doses" },
+            { id: 30, name: "Melee Indicator", description: "Direct treatment options" },
+            { id: 31, name: "Combo Counter", description: "Treatment effectiveness streak" },
+            { id: 32, name: "Critical Hit", description: "High effectiveness treatment" },
+            { id: 33, name: "Hit Marker", description: "Treatment confirmation" },
+            { id: 34, name: "Damage Numbers", description: "Treatment effectiveness" },
+            { id: 35, name: "Lock-On Indicator", description: "Targeted thyroid treatment" },
+            { id: 36, name: "ADS Indicator", description: "Precise treatment mode" },
+            { id: 37, name: "Recoil Indicator", description: "Treatment side effects" },
+            { id: 38, name: "Spread Indicator", description: "Treatment dispersion" },
+            { id: 39, name: "Minimap", description: "Thyroid system overview" },
+            { id: 40, name: "Compass", description: "Treatment direction" },
+            { id: 41, name: "Objective Marker", description: "Current treatment goal" },
+            { id: 42, name: "Objective Text", description: "Treatment instructions" },
+            { id: 43, name: "Waypoint Marker", description: "Next treatment location" },
+            { id: 44, name: "Quest Log", description: "Treatment plan" },
+            { id: 45, name: "Sub-Objectives", description: "Treatment milestones" },
+            { id: 46, name: "Distance to Goal", description: "Progress to thyroid health" },
+            { id: 47, name: "Map Ping System", description: "Mark thyroid issues" },
+            { id: 48, name: "Location Name", description: "Current thyroid area" },
+            { id: 49, name: "Pathfinding", description: "Treatment route" },
+            { id: 50, name: "Inventory Icon", description: "Treatment supplies" },
+            { id: 51, name: "Quick Slots", description: "Rapid treatment access" },
+            { id: 52, name: "Slot Highlight", description: "Selected treatment" },
+            { id: 53, name: "Equipment Slots", description: "Treatment devices" },
+            { id: 54, name: "Character Portrait", description: "Patient status" },
+            { id: 55, name: "Party Status", description: "Medical team status" },
+            { id: 56, name: "Pet Status", description: "Support systems" },
+            { id: 57, name: "Vehicle Health", description: "Medical equipment status" },
+            { id: 58, name: "Speedometer", description: "Treatment progress speed" },
+            { id: 59, name: "Tachometer", description: "Treatment intensity" },
+            { id: 60, name: "Fuel Gauge", description: "Treatment resources" },
+            { id: 61, name: "Vehicle Ammo", description: "Equipment supplies" },
+            { id: 62, name: "Boost Meter", description: "Treatment acceleration" },
+            { id: 63, name: "Landing Gear", description: "Treatment preparation" },
+            { id: 64, name: "System Status", description: "Medical equipment status" },
+            { id: 65, name: "Mount Stamina", description: "Support system energy" },
+            { id: 66, name: "Interaction Prompt", description: "Treatment opportunity" },
+            { id: 67, name: "Loot Indicator", description: "Available resources" },
+            { id: 68, name: "Talk Icon", description: "Consultation option" },
+            { id: 69, name: "Stance Indicator", description: "Treatment approach" },
+            { id: 70, name: "Stealth Meter", description: "Minimally invasive treatment" },
+            { id: 71, name: "Sound Meter", description: "Treatment detection risk" },
+            { id: 72, name: "Cover Indicator", description: "Protection during treatment" },
+            { id: 73, name: "Grappling Hook", description: "Targeted treatment tool" },
+            { id: 74, name: "Climbing Progress", description: "Treatment advancement" },
+            { id: 75, name: "Swimming Depth", description: "Treatment intensity level" },
+            { id: 76, name: "QTE Prompt", description: "Critical treatment moment" },
+            { id: 77, name: "Dialogue Choice", description: "Treatment decision point" },
+            { id: 78, name: "Crafting Queue", description: "Treatment preparation" },
+            { id: 79, name: "Score Display", description: "Treatment effectiveness" },
+            { id: 80, name: "Time Limit", description: "Treatment window" },
+            { id: 81, name: "Round Indicator", description: "Treatment phase" },
+            { id: 82, name: "K/D Ratio", description: "Treatment success rate" },
+            { id: 83, name: "Team Status", description: "Medical team condition" },
+            { id: 84, name: "Ping Indicator", description: "System responsiveness" },
+            { id: 85, name: "FPS Counter", description: "System performance" },
+            { id: 86, name: "Notification Feed", description: "Treatment updates" },
+            { id: 87, name: "Warning Icons", description: "Thyroid health alerts" },
+            { id: 88, name: "Pause Indicator", description: "Treatment paused" },
+            { id: 89, name: "Saving Icon", description: "Treatment progress saved" },
+            { id: 90, name: "Achievement Popup", description: "Treatment milestone" },
+            { id: 91, name: "Level Up Notification", description: "Thyroid health improved" },
+            { id: 92, name: "Voice Chat Indicator", description: "Medical communication" },
+            { id: 93, name: "Diegetic UI", description: "Integrated treatment display" },
+            { id: 94, name: "Dynamic HUD", description: "Adaptive treatment interface" },
+            { id: 95, name: "Objective Pathing", description: "Treatment roadmap" },
+            { id: 96, name: "Resource Indicator", description: "Treatment availability" },
+            { id: 97, name: "Interaction Clues", description: "Treatment guidance" },
+            { id: 98, name: "Accessibility Options", description: "Treatment customization" },
+            { id: 99, name: "Customizable HUD", description: "Personalized treatment display" },
+            { id: 100, name: "HUD Opacity Control", description: "Display visibility adjustment" }
+        ];
+
+        // Enemy types (thyroid disorders)
+        const enemyTypes = [
+            { emoji: "🏃", name: "Hyperthyroidism", health: 20, damage: 5 },
+            { emoji: "😴", name: "Hypothyroidism", health: 25, damage: 4 },
+            { emoji: "🎈", name: "Goiter", health: 30, damage: 6 },
+            { emoji: "🔴", name: "Thyroid Nodules", health: 15, damage: 3 },
+            { emoji: "🦀", name: "Papillary Thyroid Carcinoma", health: 40, damage: 8 },
+            { emoji: "🦠", name: "Hashimoto's Thyroiditis", health: 35, damage: 7 },
+            { emoji: "👀", name: "Grave's Disease", health: 45, damage: 9 }
+        ];
+
+        // Sound effects
+        const sounds = {
+            attack: new Audio("data:audio/wav;base64,UklGRigAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQQAAAAA"),
+            hit: new Audio("data:audio/wav;base64,UklGRigAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQQAAAAA"),
+            levelUp: new Audio("data:audio/wav;base64,UklGRigAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQQAAAAA"),
+            gameOver: new Audio("data:audio/wav;base64,UklGRigAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQQAAAAA")
+        };
+
+        // DOM elements
+        const gameBoard = document.getElementById('game-board');
+        const player = document.getElementById('player');
+        const healthFill = document.getElementById('health-fill');
+        const healthNumber = document.getElementById('health-number');
+        const shieldFill = document.getElementById('shield-fill');
+        const shieldNumber = document.getElementById('shield-number');
+        const staminaFill = document.getElementById('stamina-fill');
+        const staminaNumber = document.getElementById('stamina-number');
+        const manaFill = document.getElementById('mana-fill');
+        const manaNumber = document.getElementById('mana-number');
+        const oxygenFill = document.getElementById('oxygen-fill');
+        const oxygenNumber = document.getElementById('oxygen-number');
+        const xpFill = document.getElementById('xp-fill');
+        const xpNumber = document.getElementById('xp-number');
+        const ammoCount = document.getElementById('ammo-count');
+        const currentLevelSpan = document.getElementById('current-level');
+        const levelNameSpan = document.getElementById('level-name');
+        const objectiveText = document.getElementById('objective-text');
+        const notificationFeed = document.getElementById('notification-feed');
+        const levelComplete = document.getElementById('level-complete');
+        const aiVoice = document.getElementById('ai-voice');
+        const levelSelection = document.getElementById('level-selection');
+        const levelGrid = document.getElementById('level-grid');
+        const attackBtn = document.getElementById('attack-btn');
+        const specialBtn = document.getElementById('special-btn');
+        const levelSelectBtn = document.getElementById('level-select-btn');
+        const soundToggleBtn = document.getElementById('sound-toggle-btn');
+        const nextLevelBtn = document.getElementById('next-level-btn');
+        const closeSelection = document.getElementById('close-selection');
+
+        // Initialize game
+        function initGame() {
+            updateHUD();
+            generateLevelGrid();
+            setupEventListeners();
+            startGame();
+            speak("Welcome to Thyroid Defender! Use Levothyroxine pills to fight thyroid disorders.");
+        }
+
+        // Generate level selection grid
+        function generateLevelGrid() {
+            levelGrid.innerHTML = '';
+            hudElements.forEach(element => {
+                const levelBox = document.createElement('div');
+                levelBox.className = 'level-box';
+                levelBox.innerHTML = `
+                    <div class="level-number">${element.id}</div>
+                    <div class="level-name">${element.name}</div>
+                `;
+                levelBox.addEventListener('click', () => {
+                    loadLevel(element.id);
+                    levelSelection.classList.add('hidden');
+                });
+                levelGrid.appendChild(levelBox);
+            });
+        }
+
+        // Setup event listeners
+        function setupEventListeners() {
+            attackBtn.addEventListener('click', attack);
+            specialBtn.addEventListener('click', specialAttack);
+            levelSelectBtn.addEventListener('click', () => {
+                levelSelection.classList.remove('hidden');
+            });
+            closeSelection.addEventListener('click', () => {
+                levelSelection.classList.add('hidden');
+            });
+            soundToggleBtn.addEventListener('click', toggleSound);
+            nextLevelBtn.addEventListener('click', nextLevel);
+            
+            // Keyboard controls
+            document.addEventListener('keydown', (e) => {
+                if (e.key === ' ' || e.key === 'Spacebar') {
+                    attack();
+                } else if (e.key === 's' || e.key === 'S') {
+                    specialAttack();
+                }
+            });
+        }
+
+        // Load a specific level
+        function loadLevel(levelId) {
+            gameState.currentLevel = levelId;
+            gameState.levelComplete = false;
+            gameState.enemies = [];
+            gameState.projectiles = [];
+            gameState.health = gameState.maxHealth;
+            gameState.shield = gameState.maxShield;
+            gameState.stamina = gameState.maxStamina;
+            gameState.mana = gameState.maxMana;
+            gameState.oxygen = gameState.maxOxygen;
+            gameState.xp = 0;
+            gameState.ammo = 30;
+            
+            const level = hudElements[levelId - 1];
+            currentLevelSpan.textContent = levelId;
+            levelNameSpan.textContent = level.name;
+            objectiveText.textContent = level.description;
+            
+            // Clear game board
+            const enemies = gameBoard.querySelectorAll('.enemy');
+            const projectiles = gameBoard.querySelectorAll('.projectile');
+            enemies.forEach(enemy => enemy.remove());
+            projectiles.forEach(projectile => projectile.remove());
+            
+            // Hide level complete screen
+            levelComplete.classList.add('hidden');
+            
+            updateHUD();
+            addNotification(`Level ${levelId}: ${level.name} loaded`);
+            speak(`Level ${levelId}: ${level.name}. ${level.description}`);
+            
+            // Start spawning enemies based on level
+            startEnemySpawning();
+        }
+
+        // Start the game
+        function startGame() {
+            loadLevel(1);
+            gameLoop();
+        }
+
+        // Game loop
+        function gameLoop() {
+            if (gameState.gameActive) {
+                updateProjectiles();
+                updateEnemies();
+                updateMinimap();
+                requestAnimationFrame(gameLoop);
+            }
+        }
+
+        // Attack function
+        function attack() {
+            if (gameState.ammo <= 0 || !gameState.gameActive || gameState.levelComplete) return;
+            
+            gameState.ammo--;
+            updateHUD();
+            
+            // Create projectile
+            const projectile = document.createElement('div');
+            projectile.className = 'projectile';
+            projectile.textContent = '💊';
+            projectile.style.left = player.offsetLeft + 25 + 'px';
+            projectile.style.bottom = '70px';
+            gameBoard.appendChild(projectile);
+            
+            gameState.projectiles.push({
+                element: projectile,
+                x: player.offsetLeft + 25,
+                y: gameBoard.offsetHeight - 70,
+                speed: 10
+            });
+            
+            if (gameState.soundEnabled) {
+                sounds.attack.currentTime = 0;
+                sounds.attack.play().catch(e => console.log("Audio play failed:", e));
+            }
+            
+            addNotification("Levothyroxine pill fired!");
+        }
+
+        // Special attack function
+        function specialAttack() {
+            if (gameState.mana < 20 || !gameState.gameActive || gameState.levelComplete) return;
+            
+            gameState.mana -= 20;
+            updateHUD();
+            
+            // Create multiple projectiles in a spread
+            for (let i = -2; i <= 2; i++) {
+                const projectile = document.createElement('div');
+                projectile.className = 'projectile';
+                projectile.textContent = '🚀';
+                projectile.style.left = player.offsetLeft + 25 + 'px';
+                projectile.style.bottom = '70px';
+                gameBoard.appendChild(projectile);
+                
+                gameState.projectiles.push({
+                    element: projectile,
+                    x: player.offsetLeft + 25,
+                    y: gameBoard.offsetHeight - 70,
+                    speed: 8,
+                    angle: i * 0.2
+                });
+            }
+            
+            if (gameState.soundEnabled) {
+                sounds.attack.currentTime = 0;
+                sounds.attack.play().catch(e => console.log("Audio play failed:", e));
+            }
+            
+            addNotification("Special rocket attack launched!");
+            speak("Special attack deployed! Targeting multiple thyroid disorders.");
+        }
+
+        // Update projectiles
+        function updateProjectiles() {
+            for (let i = gameState.projectiles.length - 1; i >= 0; i--) {
+                const projectile = gameState.projectiles[i];
+                
+                // Move projectile
+                projectile.y -= projectile.speed;
+                if (projectile.angle) {
+                    projectile.x += projectile.angle * projectile.speed;
+                }
+                
+                projectile.element.style.left = projectile.x + 'px';
+                projectile.element.style.bottom = (gameBoard.offsetHeight - projectile.y) + 'px';
+                
+                // Check if projectile is out of bounds
+                if (projectile.y < 0) {
+                    projectile.element.remove();
+                    gameState.projectiles.splice(i, 1);
+                    continue;
+                }
+                
+                // Check collision with enemies
+                for (let j = gameState.enemies.length - 1; j >= 0; j--) {
+                    const enemy = gameState.enemies[j];
+                    const enemyRect = enemy.element.getBoundingClientRect();
+                    const projectileRect = projectile.element.getBoundingClientRect();
+                    
+                    if (
+                        projectileRect.left < enemyRect.right &&
+                        projectileRect.right > enemyRect.left &&
+                        projectileRect.top < enemyRect.bottom &&
+                        projectileRect.bottom > enemyRect.top
+                    ) {
+                        // Hit enemy
+                        enemy.health -= projectile.element.textContent === '💊' ? 10 : 15;
+                        
+                        // Remove projectile
+                        projectile.element.remove();
+                        gameState.projectiles.splice(i, 1);
+                        
+                        if (gameState.soundEnabled) {
+                            sounds.hit.currentTime = 0;
+                            sounds.hit.play().catch(e => console.log("Audio play failed:", e));
+                        }
+                        
+                        addNotification(`Hit ${enemy.type.name}! Health: ${enemy.health}`);
+                        
+                        if (enemy.health <= 0) {
+                            // Enemy defeated
+                            enemy.element.remove();
+                            gameState.enemies.splice(j, 1);
+                            
+                            // Gain XP
+                            gameState.xp += 10;
+                            if (gameState.xp >= gameState.maxXp) {
+                                levelUp();
+                            }
+                            
+                            addNotification(`${enemy.type.name} defeated!`);
+                            
+                            // Check if level complete
+                            if (gameState.enemies.length === 0 && gameState.levelComplete === false) {
+                                completeLevel();
+                            }
+                        }
+                        break;
+                    }
+                }
+            }
+        }
+
+        // Update enemies
+        function updateEnemies() {
+            for (let i = gameState.enemies.length - 1; i >= 0; i--) {
+                const enemy = gameState.enemies[i];
+                
+                // Move enemy towards player
+                const playerX = player.offsetLeft;
+                const enemyX = enemy.element.offsetLeft;
+                
+                if (enemyX < playerX) {
+                    enemy.x += enemy.speed;
+                } else if (enemyX > playerX) {
+                    enemy.x -= enemy.speed;
+                }
+                
+                enemy.element.style.left = enemy.x + 'px';
+                
+                // Move enemy down
+                enemy.y -= enemy.speed;
+                enemy.element.style.top = enemy.y + 'px';
+                
+                // Check if enemy reached player
+                if (enemy.y > gameBoard.offsetHeight - 100) {
+                    // Damage player
+                    takeDamage(enemy.type.damage);
+                    enemy.element.remove();
+                    gameState.enemies.splice(i, 1);
+                    addNotification(`${enemy.type.name} reached you! Took ${enemy.type.damage} damage.`);
+                }
+            }
+        }
+
+        // Take damage
+        function takeDamage(damage) {
+            if (gameState.shield > 0) {
+                gameState.shield -= damage;
+                if (gameState.shield < 0) {
+                    gameState.health += gameState.shield;
+                    gameState.shield = 0;
+                }
+            } else {
+                gameState.health -= damage;
+            }
+            
+            updateHUD();
+            
+            if (gameState.health <= 0) {
+                gameOver();
+            }
+        }
+
+        // Level up
+        function levelUp() {
+            gameState.level++;
+            gameState.xp = 0;
+            gameState.maxXp = gameState.level * 100;
+            gameState.maxHealth += 10;
+            gameState.health = gameState.maxHealth;
+            gameState.maxShield += 5;
+            gameState.shield = gameState.maxShield;
+            gameState.maxStamina += 5;
+            gameState.stamina = gameState.maxStamina;
+            gameState.maxMana += 5;
+            gameState.mana = gameState.maxMana;
+            gameState.ammo += 10;
+            
+            updateHUD();
+            addNotification(`Level up! You are now level ${gameState.level}`);
+            speak(`Congratulations! You've reached level ${gameState.level}. Your thyroid health is improving!`);
+            
+            if (gameState.soundEnabled) {
+                sounds.levelUp.currentTime = 0;
+                sounds.levelUp.play().catch(e => console.log("Audio play failed:", e));
+            }
+        }
+
+        // Complete level
+        function completeLevel() {
+            gameState.levelComplete = true;
+            levelComplete.classList.remove('hidden');
+            addNotification(`Level ${gameState.currentLevel} completed!`);
+            speak(`Excellent work! You've completed level ${gameState.currentLevel} and defended the thyroid from disorders.`);
+            
+            if (gameState.soundEnabled) {
+                sounds.levelUp.currentTime = 0;
+                sounds.levelUp.play().catch(e => console.log("Audio play failed:", e));
+            }
+        }
+
+        // Next level
+        function nextLevel() {
+            if (gameState.currentLevel < 100) {
+                loadLevel(gameState.currentLevel + 1);
+            } else {
+                // Game completed
+                addNotification("Congratulations! You've completed all 100 levels!");
+                speak("Amazing! You've mastered all thyroid defense techniques. You're a thyroid health champion!");
+                loadLevel(1); // Restart from level 1
+            }
+        }
+
+        // Game over
+        function gameOver() {
+            gameState.gameActive = false;
+            addNotification("Game Over! Thyroid health critical.");
+            speak("Game over! Your thyroid health has deteriorated. Try again to protect the thyroid.");
+            
+            if (gameState.soundEnabled) {
+                sounds.gameOver.currentTime = 0;
+                sounds.gameOver.play().catch(e => console.log("Audio play failed:", e));
+            }
+            
+            setTimeout(() => {
+                if (confirm("Game Over! Restart level?")) {
+                    gameState.gameActive = true;
+                    loadLevel(gameState.currentLevel);
+                }
+            }, 1000);
+        }
+
+        // Start spawning enemies
+        function startEnemySpawning() {
+            if (!gameState.gameActive || gameState.levelComplete) return;
+            
+            // Spawn enemy
+            const enemyType = enemyTypes[Math.floor(Math.random() * enemyTypes.length)];
+            const enemy = document.createElement('div');
+            enemy.className = 'enemy';
+            enemy.textContent = enemyType.emoji;
+            
+            const x = Math.random() * (gameBoard.offsetWidth - 50);
+            enemy.style.left = x + 'px';
+            enemy.style.top = '0px';
+            
+            gameBoard.appendChild(enemy);
+            
+            gameState.enemies.push({
+                element: enemy,
+                type: enemyType,
+                health: enemyType.health,
+                x: x,
+                y: 0,
+                speed: 1 + (gameState.currentLevel * 0.1)
+            });
+            
+            addNotification(`${enemyType.name} appeared!`);
+            
+            // Schedule next spawn
+            const spawnDelay = Math.max(1000, 3000 - (gameState.currentLevel * 20));
+            setTimeout(startEnemySpawning, spawnDelay);
+        }
+
+        // Update minimap
+        function updateMinimap() {
+            const minimap = document.getElementById('minimap');
+            const minimapPlayer = minimap.querySelector('.minimap-player');
+            
+            // Remove old enemy markers
+            const minimapEnemies = minimap.querySelectorAll('.minimap-enemy');
+            minimapEnemies.forEach(enemy => enemy.remove());
+            
+            // Add current enemy markers
+            gameState.enemies.forEach(enemy => {
+                const marker = document.createElement('div');
+                marker.className = 'minimap-enemy';
+                
+                // Calculate position on minimap
+                const x = (enemy.x / gameBoard.offsetWidth) * minimap.offsetWidth;
+                const y = (enemy.y / gameBoard.offsetHeight) * minimap.offsetHeight;
+                
+                marker.style.left = x + 'px';
+                marker.style.top = y + 'px';
+                
+                minimap.appendChild(marker);
+            });
+        }
+
+        // Update HUD
+        function updateHUD() {
+            // Health
+            const healthPercent = (gameState.health / gameState.maxHealth) * 100;
+            healthFill.style.width = healthPercent + '%';
+            healthNumber.textContent = `${gameState.health}/${gameState.maxHealth}`;
+            
+            // Shield
+            const shieldPercent = (gameState.shield / gameState.maxShield) * 100;
+            shieldFill.style.width = shieldPercent + '%';
+            shieldNumber.textContent = `${gameState.shield}/${gameState.maxShield}`;
+            
+            // Stamina
+            const staminaPercent = (gameState.stamina / gameState.maxStamina) * 100;
+            staminaFill.style.width = staminaPercent + '%';
+            staminaNumber.textContent = `${gameState.stamina}/${gameState.maxStamina}`;
+            
+            // Mana
+            const manaPercent = (gameState.mana / gameState.maxMana) * 100;
+            manaFill.style.width = manaPercent + '%';
+            manaNumber.textContent = `${gameState.mana}/${gameState.maxMana}`;
+            
+            // Oxygen
+            const oxygenPercent = (gameState.oxygen / gameState.maxOxygen) * 100;
+            oxygenFill.style.width = oxygenPercent + '%';
+            oxygenNumber.textContent = `${gameState.oxygen}/${gameState.maxOxygen}`;
+            
+            // XP
+            const xpPercent = (gameState.xp / gameState.maxXp) * 100;
+            xpFill.style.width = xpPercent + '%';
+            xpNumber.textContent = `${gameState.xp}/${gameState.maxXp}`;
+            
+            // Ammo
+            ammoCount.textContent = gameState.ammo;
+        }
+
+        // Add notification
+        function addNotification(message) {
+            const notification = document.createElement('div');
+            notification.className = 'notification';
+            notification.textContent = message;
+            notificationFeed.appendChild(notification);
+            
+            // Keep only last 10 notifications
+            while (notificationFeed.children.length > 10) {
+                notificationFeed.removeChild(notificationFeed.firstChild);
+            }
+            
+            // Scroll to bottom
+            notificationFeed.scrollTop = notificationFeed.scrollHeight;
+        }
+
+        // Toggle sound
+        function toggleSound() {
+            gameState.soundEnabled = !gameState.soundEnabled;
+            soundToggleBtn.textContent = `Sound: ${gameState.soundEnabled ? 'ON' : 'OFF'}`;
+            addNotification(`Sound ${gameState.soundEnabled ? 'enabled' : 'disabled'}`);
+        }
+
+        // AI Voice function (text-to-speech)
+        function speak(text) {
+            if ('speechSynthesis' in window && gameState.soundEnabled) {
+                const utterance = new SpeechSynthesisUtterance(text);
+                utterance.rate = 1.0;
+                utterance.pitch = 1.0;
+                utterance.volume = 0.8;
+                
+                // Show AI voice indicator
+                aiVoice.classList.add('active');
+                aiVoice.querySelector('div').textContent = `AI Assistant: ${text}`;
+                
+                utterance.onend = () => {
+                    aiVoice.classList.remove('active');
+                };
+                
+                speechSynthesis.speak(utterance);
+            }
+        }
+
+        // Initialize game when page loads
+        window.addEventListener('load', initGame);
+    </script>
+</body>
+</html>
